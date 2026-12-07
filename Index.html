@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedRadio Coexistence Bench — Adaptive NLMS DSP</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="mr-app">
+    <header class="mr-header">
+      <div class="title-group">
+        <span class="badge">PROJECT #12 // FCC PART 95 MEDRADIO &amp; 64-TAP NLMS DSP</span>
+        <h1>MedRadio Coexistence &amp; Adaptive DSP Bench</h1>
+        <p class="subtitle">413–419 MHz MMN Baseband Telemetry, 453.225 MHz UHF LMR Stress-Test &amp; 47 CFR &sect; 95.2559 LBT/CCA</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPower" class="btn btn-primary" type="button">Start DSP Engine</button>
+        <span id="engineStatus" class="status-pill status-off">OFFLINE</span>
+      </div>
+    </header>
+
+    <main class="mr-grid">
+      <!-- Panel 1: FCC Part 95 Channel Presets & 10 ms LBT/CCA Monitor -->
+      <section class="card">
+        <div class="card-head">
+          <h2>FCC Part 95 Channel Presets</h2>
+          <span class="hint">47 CFR &sect; 95.2559</span>
+        </div>
+
+        <div class="preset-grid">
+          <button class="preset-btn" data-freq="413.07" type="button">
+            <strong>413.07 MHz</strong>
+            <span>MMN Lower Edge</span>
+          </button>
+          <button class="preset-btn active" data-freq="418.08125" type="button">
+            <strong>418.08125 MHz</strong>
+            <span>Agile Hop Pair A</span>
+          </button>
+          <button class="preset-btn" data-freq="418.1375" type="button">
+            <strong>418.1375 MHz</strong>
+            <span>Agile Hop Pair B (+56.25 kHz)</span>
+          </button>
+          <button class="preset-btn stress" data-freq="453.225" type="button">
+            <strong>453.225 MHz</strong>
+            <span>UHF LMR Stress-Test</span>
+          </button>
+        </div>
+
+        <div class="cca-box">
+          <div class="cca-top">
+            <span class="metric-label">10 ms LBT / CCA ENERGY DETECTOR</span>
+            <span id="ccaBadge" class="cca-pill cca-clear">CHANNEL CLEAR</span>
+          </div>
+          <div class="cca-meter-track">
+            <div id="ccaThreshLine" class="cca-thresh"></div>
+            <div id="ccaEnergyBar" class="cca-fill"></div>
+          </div>
+          <div class="cca-metrics">
+            <span>RMS: <strong id="valRmsDbm">-102.0 dBm</strong></span>
+            <span>Thresh: <strong id="valThreshDbm">-85.0 dBm</strong></span>
+            <span>Hops: <strong id="valHopCount">0</strong></span>
+          </div>
+          <div class="jam-readout">
+            <span>Jammed Channel: <strong id="valJammedCh">None</strong></span>
+            <span>Tissue Loss: <strong id="valTissueLoss">7.50 dB</strong></span>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="sliderThresh">CCA Energy Threshold</label>
+            <span id="lblThresh">-85 dBm</span>
+          </div>
+          <input id="sliderThresh" type="range" min="-105" max="-65" step="1" value="-85" />
+        </div>
+
+        <div class="toggle-stack">
+          <button id="btnAutoHop" class="btn btn-toggle active" type="button">LBT Auto-Hop (418.08125 &harr; 418.1375): ON</button>
+          <button id="btnInterferer" class="btn btn-warn" type="button">Inject Co-Channel Interferer on Active Ch</button>
+          <button id="btnClearInterf" class="btn" type="button">Clear All Interference</button>
+        </div>
+      </section>
+
+      <!-- Panel 2: 64-Tap NLMS Adaptive Filter & Dual Scopes -->
+      <section class="card">
+        <div class="card-head">
+          <h2>64-Tap NLMS Adaptive Canceller</h2>
+          <span class="hint" id="lblActiveFreq">418.08125 MHz</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <div class="scope-legend">
+            <span class="leg-raw">Raw d(n)</span>
+            <span class="leg-clean">Post-NLMS e(n)</span>
+          </div>
+          <canvas id="scopeCanvas" width="420" height="170"></canvas>
+        </div>
+
+        <div class="canvas-wrap">
+          <div class="scope-legend">
+            <span class="leg-weights">64-Tap NLMS Weights w[0..63]</span>
+          </div>
+          <canvas id="weightsCanvas" width="420" height="72"></canvas>
+        </div>
+
+        <div class="kpi-row">
+          <div class="metric-box">
+            <span class="metric-label">PRE-NLMS SINIR</span>
+            <strong id="valPreSnr">0.0 dB</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">POST-NLMS SINIR</span>
+            <strong id="valPostSnr">0.0 dB</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">NLMS GAIN</span>
+            <strong id="valNlmsGain">+0.0 dB</strong>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="sliderMu">NLMS Step Size (&mu;)</label>
+            <span id="lblMu">0.030</span>
+          </div>
+          <input id="sliderMu" type="range" min="0.005" max="0.150" step="0.005" value="0.030" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="sliderDepth">Tissue Depth (Cole-Cole Muscle)</label>
+            <span id="lblDepth">35 mm</span>
+          </div>
+          <input id="sliderDepth" type="range" min="5" max="100" step="1" value="35" />
+        </div>
+
+        <div class="seg-row">
+          <button id="btnNlmsToggle" class="seg-btn active" type="button">NLMS Filter: ON</button>
+          <button id="btnAudioMonitor" class="seg-btn" type="button">Audio Monitor: OFF</button>
+        </div>
+      </section>
+
+      <!-- Panel 3: CCA Event Log & FastAPI Link-Budget Inspector -->
+      <section class="card">
+        <div class="card-head">
+          <h2>CCA Hop Log &amp; FastAPI Payload</h2>
+          <span class="hint">POST /v1/medradio/link-budget</span>
+        </div>
+
+        <div id="ccaLog" class="log-box"></div>
+
+        <div class="card-head sub-head">
+          <h3>Link-Budget JSON Preview</h3>
+          <button id="btnCopyJson" class="btn-mini" type="button">Copy JSON</button>
+        </div>
+        <pre id="jsonPreview" class="json-box">{}</pre>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
